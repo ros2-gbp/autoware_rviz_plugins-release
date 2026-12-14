@@ -1,0 +1,12 @@
+Source: ros-jazzy-autoware-minimap-overlay-rviz-plugin
+Section: misc
+Priority: optional
+Maintainer: "Mete Fatih Cırıt" <mfc@autoware.org>
+Build-Depends: debhelper (>= 9.0.0), libboost-dev, libqt5svg5-dev, qtbase5-dev, ros-jazzy-ament-cmake-auto, ros-jazzy-ament-cmake-gtest <!nocheck>, ros-jazzy-ament-index-cpp, ros-jazzy-ament-lint-auto <!nocheck>, ros-jazzy-autoware-adapi-v1-msgs, ros-jazzy-autoware-cmake, ros-jazzy-autoware-geography-utils, ros-jazzy-autoware-lanelet2-extension, ros-jazzy-autoware-lint-common <!nocheck>, ros-jazzy-autoware-map-msgs, ros-jazzy-geometry-msgs, ros-jazzy-lanelet2-core, ros-jazzy-lanelet2-io, ros-jazzy-pluginlib, ros-jazzy-rclcpp, ros-jazzy-rviz-2d-overlay-msgs, ros-jazzy-rviz-2d-overlay-plugins, ros-jazzy-rviz-common, ros-jazzy-rviz-ogre-vendor, ros-jazzy-rviz-rendering, ros-jazzy-ros-workspace
+Homepage: https://index.ros.org/p/autoware_minimap_overlay_rviz_plugin/#jazzy
+Standards-Version: 3.9.2
+
+Package: ros-jazzy-autoware-minimap-overlay-rviz-plugin
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, libqt5svg5, ros-jazzy-ament-index-cpp, ros-jazzy-autoware-adapi-v1-msgs, ros-jazzy-autoware-geography-utils, ros-jazzy-autoware-lanelet2-extension, ros-jazzy-autoware-map-msgs, ros-jazzy-geometry-msgs, ros-jazzy-lanelet2-core, ros-jazzy-lanelet2-io, ros-jazzy-pluginlib, ros-jazzy-rclcpp, ros-jazzy-rviz-2d-overlay-msgs, ros-jazzy-rviz-2d-overlay-plugins, ros-jazzy-rviz-common, ros-jazzy-rviz-ogre-vendor, ros-jazzy-rviz-rendering, ros-jazzy-ros-workspace
+Description: RViz overlay that shows a map around the vehicle, with the goal pose and the route to it.
