@@ -7,6 +7,7 @@ autoware_package()
 find_package(Qt5 REQUIRED COMPONENTS Widgets)
 
 set(OD_PLUGIN_LIB_SRC
+  src/map/lanelet2_vector_map_display.cpp
   src/object_detection/detected_objects_display.cpp
   src/object_detection/tracked_objects_display.cpp
   src/object_detection/predicted_objects_display.cpp
@@ -17,6 +18,7 @@ set(OD_PLUGIN_LIB_HEADERS
   include/autoware_perception_rviz_plugin/visibility_control.hpp
 )
 set(OD_PLUGIN_LIB_HEADERS_TO_WRAP
+  include/autoware_perception_rviz_plugin/map/lanelet2_vector_map_display.hpp
   include/autoware_perception_rviz_plugin/object_detection/detected_objects_display.hpp
   include/autoware_perception_rviz_plugin/object_detection/tracked_objects_display.hpp
   include/autoware_perception_rviz_plugin/object_detection/predicted_objects_display.hpp
@@ -24,13 +26,11 @@ set(OD_PLUGIN_LIB_HEADERS_TO_WRAP
 )
 
 set(COMMON_HEADERS
-  include/autoware_perception_rviz_plugin/common/color_alpha_property.hpp
   include/autoware_perception_rviz_plugin/object_detection/object_polygon_detail.hpp
   include/autoware_perception_rviz_plugin/object_detection/object_polygon_display_base.hpp
 )
 
 set(COMMON_SRC
-  src/common/color_alpha_property.cpp
   src/object_detection/object_polygon_detail.cpp
 )
 
