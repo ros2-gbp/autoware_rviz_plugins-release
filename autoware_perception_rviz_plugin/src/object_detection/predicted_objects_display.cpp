@@ -15,7 +15,9 @@
 #include "autoware_perception_rviz_plugin/object_detection/predicted_objects_display.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
+#include <numeric>
 #include <set>
 #include <vector>
 
@@ -29,44 +31,31 @@ PredictedObjectsDisplay::PredictedObjectsDisplay()
 : ObjectPolygonDisplayBase("predicted_objects"),
   m_offset_property{"Display Offset", 0, "Visualize steps in predicted path", this}
 {
-  max_num_threads = 1;  // hard code the number of threads to be created
-
-  for (int ii = 0; ii < max_num_threads; ++ii) {
-    threads.emplace_back(std::thread(&PredictedObjectsDisplay::workerThread, this));
-  }
+  // A single background thread builds the markers off the RViz render thread.
+  worker_thread_ = std::thread(&PredictedObjectsDisplay::workerThread, this);
 }
 
 void PredictedObjectsDisplay::workerThread()
-{  // A standard working thread that waiting for jobs
+{
+  // Wait for the latest message, build its markers off the render thread, and hand them back to
+  // update(). Only the most recent message is kept, so bursts collapse to the newest frame.
   while (true) {
-    std::function<void()> job;
+    PredictedObjects::ConstSharedPtr current_msg;
     {
-      std::unique_lock<std::mutex> lock(queue_mutex);
-      condition.wait(lock, [this] { return !jobs.empty() || should_terminate; });
+      std::unique_lock<std::mutex> lock(mutex);
+      condition.wait(lock, [this] { return msg != nullptr || should_terminate; });
       if (should_terminate) {
         return;
       }
-      job = jobs.front();
-      jobs.pop();
+      current_msg = msg;
+      msg.reset();
     }
-    job();
+
+    auto tmp_markers = createMarkers(current_msg);
+
+    std::unique_lock<std::mutex> lock(mutex);
+    markers = tmp_markers;
   }
-}
-
-void PredictedObjectsDisplay::messageProcessorThreadJob()
-{
-  // Receiving
-  std::unique_lock<std::mutex> lock(mutex);
-  auto tmp_msg = this->msg;
-  this->msg.reset();
-  lock.unlock();
-
-  auto tmp_markers = createMarkers(tmp_msg);
-
-  lock.lock();
-  markers = tmp_markers;
-
-  consumed = true;
 }
 
 std::vector<visualization_msgs::msg::Marker::SharedPtr> PredictedObjectsDisplay::createMarkers(
@@ -91,14 +80,15 @@ std::vector<visualization_msgs::msg::Marker::SharedPtr> PredictedObjectsDisplay:
         object_pose = &(best_path->path.at(offset));
       }
     }
-    // Get marker for shape
-    auto shape_marker = get_shape_marker_ptr(
+    // Get markers for shape (supports single marker or wireframe+fill in Hologram 3D mode)
+    const auto shape_markers = get_shape_marker_ptrs(
       object.shape, object_pose->position, object_pose->orientation, object.classification,
       get_line_width(), true);
-    if (shape_marker) {
-      auto marker_ptr = shape_marker.value();
+    int32_t shape_sub_idx = 0;
+    for (const auto & marker_ptr : shape_markers) {
       marker_ptr->header = msg->header;
-      marker_ptr->id = uuid_to_marker_id(object.object_id);
+      marker_ptr->id = uuid_to_marker_id(object.object_id) + shape_sub_idx * 1000000;
+      ++shape_sub_idx;
       markers.push_back(marker_ptr);
     }
 
@@ -108,7 +98,7 @@ std::vector<visualization_msgs::msg::Marker::SharedPtr> PredictedObjectsDisplay:
       auto mesh_marker_ptr = mesh_marker.value();
       mesh_marker_ptr->header = msg->header;
       mesh_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(mesh_marker_ptr);
+      markers.push_back(mesh_marker_ptr);
     }
 
     // Get marker for label
@@ -235,7 +225,7 @@ std::vector<visualization_msgs::msg::Marker::SharedPtr> PredictedObjectsDisplay:
       markers.push_back(marker_ptr);
     }
 
-    // Get marker for twist covariance
+    // Get marker for yaw rate covariance
     auto yaw_rate_covariance_marker = get_yaw_rate_covariance_marker_ptr(
       object.kinematics.initial_pose_with_covariance,
       object.kinematics.initial_twist_with_covariance, get_line_width() * 0.3);
@@ -248,17 +238,59 @@ std::vector<visualization_msgs::msg::Marker::SharedPtr> PredictedObjectsDisplay:
 
     // Add marker for each candidate path
     int32_t path_count = 0;
+    if (is_hologram_path_style()) {
+      const auto & paths = object.kinematics.predicted_paths;
+      float max_conf = 1e-4F;
+      for (const auto & p : paths) {
+        max_conf = std::max(max_conf, p.confidence);
+      }
+      const float min_conf = get_path_min_confidence();
+      const auto class_color = get_color_rgba(object.classification);
+
+      for (const auto & predicted_path : paths) {
+        if (predicted_path.path.size() < 2 || predicted_path.confidence < min_conf) {
+          continue;
+        }
+        const float rel_conf = std::clamp(predicted_path.confidence / max_conf, 0.0F, 1.0F);
+        auto predicted_path_marker = get_hologram_predicted_path_marker_ptr(
+          object.shape, predicted_path, class_color, rel_conf);
+        if (predicted_path_marker) {
+          auto predicted_path_marker_ptr = predicted_path_marker.value();
+          predicted_path_marker_ptr->header = msg->header;
+          predicted_path_marker_ptr->id =
+            uuid_to_marker_id(object.object_id) + path_count * PATH_ID_CONSTANT;
+          path_count++;
+          markers.push_back(predicted_path_marker_ptr);
+        }
+      }
+    } else {
+      for (const auto & predicted_path : object.kinematics.predicted_paths) {
+        // Get marker for predicted path
+        auto predicted_path_marker =
+          get_predicted_path_marker_ptr(object.object_id, object.shape, predicted_path);
+        if (predicted_path_marker) {
+          auto predicted_path_marker_ptr = predicted_path_marker.value();
+          predicted_path_marker_ptr->header = msg->header;
+          predicted_path_marker_ptr->id =
+            uuid_to_marker_id(object.object_id) + path_count * PATH_ID_CONSTANT;
+          path_count++;
+          markers.push_back(predicted_path_marker_ptr);
+        }
+      }
+    }
+
+    // Add bounding box footprint marker for each candidate path
+    path_count = 0;
     for (const auto & predicted_path : object.kinematics.predicted_paths) {
-      // Get marker for predicted path
-      auto predicted_path_marker =
-        get_predicted_path_marker_ptr(object.object_id, object.shape, predicted_path);
-      if (predicted_path_marker) {
-        auto predicted_path_marker_ptr = predicted_path_marker.value();
-        predicted_path_marker_ptr->header = msg->header;
-        predicted_path_marker_ptr->id =
+      auto predicted_path_footprint_marker =
+        get_predicted_path_footprint_marker_ptr(object.object_id, object.shape, predicted_path);
+      if (predicted_path_footprint_marker) {
+        auto predicted_path_footprint_marker_ptr = predicted_path_footprint_marker.value();
+        predicted_path_footprint_marker_ptr->header = msg->header;
+        predicted_path_footprint_marker_ptr->id =
           uuid_to_marker_id(object.object_id) + path_count * PATH_ID_CONSTANT;
         path_count++;
-        markers.push_back(predicted_path_marker_ptr);
+        markers.push_back(predicted_path_footprint_marker_ptr);
       }
     }
 
@@ -286,10 +318,11 @@ std::vector<visualization_msgs::msg::Marker::SharedPtr> PredictedObjectsDisplay:
 
 void PredictedObjectsDisplay::processMessage(PredictedObjects::ConstSharedPtr msg)
 {
-  std::unique_lock<std::mutex> lock(mutex);
-
-  this->msg = msg;
-  queueJob(std::bind(&PredictedObjectsDisplay::messageProcessorThreadJob, this));
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    this->msg = msg;
+  }
+  condition.notify_one();
 }
 
 void PredictedObjectsDisplay::update(float wall_dt, float ros_dt)

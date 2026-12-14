@@ -55,17 +55,18 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
   for (const auto & object : msg->objects) {
     // Filter by object dynamic status
     if (!is_object_to_show(showing_dynamic_status, object)) continue;
-    // Get marker for shape
-    auto shape_marker = get_shape_marker_ptr(
+    // Get markers for shape (supports single marker or wireframe+fill in Hologram 3D mode)
+    const auto shape_markers = get_shape_marker_ptrs(
       object.shape, object.kinematics.pose_with_covariance.pose.position,
       object.kinematics.pose_with_covariance.pose.orientation, object.classification,
       get_line_width(),
       object.kinematics.orientation_availability ==
         autoware_perception_msgs::msg::DetectedObjectKinematics::AVAILABLE);
-    if (shape_marker) {
-      auto shape_marker_ptr = shape_marker.value();
+    int32_t shape_sub_idx = 0;
+    for (const auto & shape_marker_ptr : shape_markers) {
       shape_marker_ptr->header = msg->header;
-      shape_marker_ptr->id = uuid_to_marker_id(object.object_id);
+      shape_marker_ptr->id = uuid_to_marker_id(object.object_id) + shape_sub_idx * 1000000;
+      ++shape_sub_idx;
       add_marker(shape_marker_ptr);
     }
 
@@ -202,7 +203,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       add_marker(marker_ptr);
     }
 
-    // Get marker for twist covariance
+    // Get marker for yaw rate covariance
     auto yaw_rate_covariance_marker = get_yaw_rate_covariance_marker_ptr(
       object.kinematics.pose_with_covariance, object.kinematics.twist_with_covariance,
       get_line_width() * 0.5);
