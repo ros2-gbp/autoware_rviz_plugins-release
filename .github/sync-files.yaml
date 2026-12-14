@@ -11,6 +11,7 @@
     - source: .github/workflows/cancel-previous-workflows.yaml
     - source: .github/workflows/clang-tidy-pr-comments.yaml
     - source: .github/workflows/clang-tidy-pr-comments-manually.yaml
+    - source: .github/workflows/comment-docs-artifact.yaml
     - source: .github/workflows/comment-on-pr.yaml
     - source: .github/workflows/delete-closed-pr-docs.yaml
     - source: .github/workflows/deploy-docs.yaml
@@ -45,14 +46,11 @@
     - source: mkdocs-base.yaml
       dest: mkdocs.yaml
       pre-commands: |
-        sd "Autoware Documentation" "Autoware Core Documentation" {source}
-        sd "autoware-documentation" "autoware_core" {source}
-        sd "repo_url: .*" "repo_url: https://github.com/autowarefoundation/autoware_core" {source}
+        sd "Autoware Documentation" "Autoware RViz Plugins Documentation" {source}
+        sd "autoware-documentation" "autoware_rviz_plugins" {source}
+        sd "repo_url: .*" "repo_url: https://github.com/autowarefoundation/autoware_rviz_plugins" {source}
         sd "/edit/main/docs/" "/edit/main/" {source}
         sd "docs_dir: .*" "docs_dir: ." {source}
         sd "assets/(\w+)" "docs/assets/\$1" {source}
-        sd -- \
-        "  - macros" \
-        "  - macros:
-              module_name: mkdocs_macros" {source}
     - source: setup.cfg
+    - source: codecov.yaml
