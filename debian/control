@@ -1,0 +1,12 @@
+Source: ros-jazzy-autoware-localization-rviz-plugin
+Section: misc
+Priority: optional
+Maintainer: "Takagi, Isamu" <isamu.takagi@tier4.jp>
+Build-Depends: debhelper (>= 9.0.0), libqt5core5a, libqt5gui5, libqt5widgets5, qtbase5-dev, ros-jazzy-ament-cmake-auto, ros-jazzy-ament-lint-auto <!nocheck>, ros-jazzy-autoware-cmake, ros-jazzy-autoware-internal-debug-msgs, ros-jazzy-autoware-lint-common <!nocheck>, ros-jazzy-autoware-vehicle-info-utils, ros-jazzy-geometry-msgs, ros-jazzy-rclcpp, ros-jazzy-rviz-common, ros-jazzy-rviz-default-plugins, ros-jazzy-tf2-ros, ros-jazzy-ros-workspace
+Homepage: https://index.ros.org/p/autoware_localization_rviz_plugin/#jazzy
+Standards-Version: 3.9.2
+
+Package: ros-jazzy-autoware-localization-rviz-plugin
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, libqt5core5a, libqt5gui5, libqt5widgets5, qtbase5-dev, ros-jazzy-autoware-internal-debug-msgs, ros-jazzy-autoware-vehicle-info-utils, ros-jazzy-geometry-msgs, ros-jazzy-rclcpp, ros-jazzy-rviz-common, ros-jazzy-rviz-default-plugins, ros-jazzy-tf2-ros, ros-jazzy-ros-workspace
+Description: The autoware_localization_rviz_plugin package
