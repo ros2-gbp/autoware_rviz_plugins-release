@@ -1,0 +1,12 @@
+Source: ros-jazzy-autoware-topic-text-overlay-rviz-plugin
+Section: misc
+Priority: optional
+Maintainer: "Satoshi Ota" <satoshi.ota@tier4.jp>
+Build-Depends: debhelper (>= 9.0.0), ros-jazzy-ament-cmake-auto, ros-jazzy-ament-lint-auto <!nocheck>, ros-jazzy-autoware-cmake, ros-jazzy-autoware-internal-debug-msgs, ros-jazzy-autoware-lint-common <!nocheck>, ros-jazzy-pluginlib, ros-jazzy-rclcpp, ros-jazzy-rviz-2d-overlay-msgs, ros-jazzy-rviz-2d-overlay-plugins, ros-jazzy-rviz-common, ros-jazzy-rviz-ogre-vendor, ros-jazzy-rviz-rendering, ros-jazzy-visualization-msgs, ros-jazzy-ros-workspace
+Homepage: https://index.ros.org/p/autoware_topic_text_overlay_rviz_plugin/#jazzy
+Standards-Version: 3.9.2
+
+Package: ros-jazzy-autoware-topic-text-overlay-rviz-plugin
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, ros-jazzy-autoware-internal-debug-msgs, ros-jazzy-pluginlib, ros-jazzy-rclcpp, ros-jazzy-rviz-2d-overlay-msgs, ros-jazzy-rviz-2d-overlay-plugins, ros-jazzy-rviz-common, ros-jazzy-rviz-ogre-vendor, ros-jazzy-rviz-rendering, ros-jazzy-visualization-msgs, ros-jazzy-ros-workspace
+Description: RViz panel plugin for overlaying selected text topics in the 3D view.
